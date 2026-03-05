@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Check if user is authenticated (Admin)
+    function isAdmin() {
+       return request.auth != null;
+       // In a full production app, you might also want to verify a specific admin UID:
+       // return request.auth != null && request.auth.uid == 'ADMIN_UID_HERE';
+    }
+
+    // 1. Site Config (Homepage configuration)
+    match /site_config/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 2. Services
+    match /services/{document} {
+      allow read: if true;
+      allow create, update: if isAdmin() && 
+                            request.resource.data.keys().hasAll(['title', 'description', 'iconName']);
+      allow delete: if isAdmin();
+    }
+
+    // 3. Portfolio
+    match /portfolio/{document} {
+      allow read: if true;
+      allow create, update: if isAdmin() && 
+                            request.resource.data.keys().hasAll(['title', 'category', 'clientName', 'imageUrl']);
+      allow delete: if isAdmin();
+    }
+
+    // 4. Testimonials
+    match /testimonials/{document} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+                            request.resource.data.keys().hasAll(['clientName', 'reviewText', 'rating']) &&
+                            request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow delete: if isAdmin();
+    }
+
+    // 5. Blog
+    match /blog/{document} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+                            request.resource.data.keys().hasAll(['title', 'content', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 6. Contact Form Submissions (Leads)
+    match /contacts/{document} {
+      // Anyone can submit a lead form
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'message', 'createdAt']);
+      // Only Admins can view or delete the contacts
+      allow read, update, delete: if isAdmin();
+    }
+
+    // 7. Free Brand Audit Leads
+    match /brand_audits/{document} {
+      // Anyone can request a brand audit
+      allow create: if request.resource.data.keys().hasAll(['name', 'businessName', 'contact', 'createdAt']);
+      // Only Admins can view or delete
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

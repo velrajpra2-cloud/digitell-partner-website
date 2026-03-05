@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    function isAdmin() {
+      // In a real app, match the UID if necessary
+      return request.auth != null;
+    }
+
+    // Portfolio Images
+    match /portfolio/{imageId} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.contentType.matches('image/.*') && request.resource.size < 5 * 1024 * 1024; // Limit to 5MB
+    }
+
+    // Blog Category
+    match /blog/{imageId} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.contentType.matches('image/.*') && request.resource.size < 5 * 1024 * 1024; // Limit to 5MB
+    }
+
+    // Fallback Reject Write for anything else to unauth
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
